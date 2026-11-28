@@ -119,7 +119,7 @@ export default function CadenceEntryPage() {
           <div className="flex items-center gap-3 mb-6">
             <span className="h-px w-8 bg-hairline-strong" />
             <span className="mkt-label text-[10px] text-white/55">
-              Cadence · {formatPublishDate(entry.publishDate)} · {entry.discipline}
+              Cadence · {formatPublishDate(entry.publishDate)} · {entry.discipline}{entry.researchMeta ? ` · ${entry.researchMeta.status === "approximation" ? "Approximation" : "Implemented method"}` : ""}
             </span>
           </div>
           <h1 className="mkt-display-2 mb-5 text-white">{entry.concept}</h1>
