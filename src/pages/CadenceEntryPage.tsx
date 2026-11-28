@@ -4,6 +4,7 @@ import { ArrowLeft, Clock, Share2, Check, Twitter, Linkedin, Link2, Loader2 } fr
 import Wordmark from "@/components/marketing/Wordmark";
 import SiteFooter from "@/components/marketing/SiteFooter";
 import { fetchEntryBySlug, formatPublishDate, type CadenceEntry } from "@/data/cadence";
+import { buildCadenceCatalogue } from "@/data/cadenceResearch";
 
 export default function CadenceEntryPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -16,7 +17,7 @@ export default function CadenceEntryPage() {
     if (!slug) return;
     setLoading(true);
     fetchEntryBySlug(slug)
-      .then((e) => setEntry(e))
+      .then((e) => setEntry(e ?? buildCadenceCatalogue().find((item) => item.slug === slug) ?? null))
       .finally(() => setLoading(false));
   }, [slug]);
 
@@ -119,7 +120,7 @@ export default function CadenceEntryPage() {
           <div className="flex items-center gap-3 mb-6">
             <span className="h-px w-8 bg-hairline-strong" />
             <span className="mkt-label text-[10px] text-white/55">
-              Cadence · {formatPublishDate(entry.publishDate)} · {entry.discipline}{entry.researchMeta ? ` · ${entry.researchMeta.status === "approximation" ? "Approximation" : "Implemented method"}` : ""}
+              {entry.researchMeta?.editorialVersion === "2.1-catalogue" ? "Cadence · Research catalogue" : `Cadence · ${formatPublishDate(entry.publishDate)}`} · {entry.discipline}{entry.researchMeta ? ` · ${entry.researchMeta.status === "approximation" ? "Approximation" : "Implemented method"}` : ""}
             </span>
           </div>
           <h1 className="mkt-display-2 mb-5 text-white">{entry.concept}</h1>

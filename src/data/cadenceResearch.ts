@@ -121,6 +121,34 @@ const topics:Topic[] = [
 }
 ];
 
+/**
+ * Public, deterministic catalogue used when the archive table has no rows yet.
+ * These are reviewed source-controlled briefs, not generated or represented as
+ * database publications. The admin desk continues to read persisted entries only.
+ */
+export function buildCadenceCatalogue(): CadenceEntry[] {
+ const date = indiaDate();
+ return topics.map((topic) => ({
+  slug: "cadence-" + topic.key,
+  publishDate: date,
+  concept: topic.concept,
+  tagline: topic.tagline,
+  discipline: topic.discipline,
+  readMinutes: 10,
+  whyItMatters: topic.why,
+  insideTheSystem: {
+   caption: topic.status === "approximation" ? "Implementation boundary" : "EntropyLite implementation note",
+   image: null,
+   annotation: topic.system,
+  },
+  mathematicalCore: topic.sections,
+  failureModes: topic.failures,
+  providersUsed: [],
+  sources: topic.sources,
+  researchMeta: { status: topic.status, modules: topic.modules, editorialVersion: "2.1-catalogue" },
+ }));
+}
+
 function indiaDate():string {
  const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
  const get=(type:string)=>parts.find(p=>p.type===type)?.value??"";

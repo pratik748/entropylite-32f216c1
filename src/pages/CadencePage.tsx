@@ -6,6 +6,7 @@ import PublicNav from "@/components/PublicNav";
 import SiteFooter from "@/components/marketing/SiteFooter";
 import { PageHeader } from "@/components/marketing/Section";
 import { fetchAllEntries, formatPublishDate, type CadenceEntry } from "@/data/cadence";
+import { buildCadenceCatalogue } from "@/data/cadenceResearch";
 
 export default function CadencePage() {
   const navigate = useNavigate();
@@ -28,7 +29,7 @@ export default function CadencePage() {
       try {
         const list = await fetchAllEntries();
         if (cancelled) return;
-        setEntries(list);
+        setEntries(list.length > 0 ? list : buildCadenceCatalogue());
         setLoading(false);
       } catch (e) {
         if (!cancelled) {
@@ -56,7 +57,7 @@ export default function CadencePage() {
             <span className="text-white/40">Methods under examination.</span>
           </>
         }
-        lede="An editorial research archive built around the quantitative methods implemented in EntropyLite. Each entry documents the underlying mathematics, implementation boundary, failure modes and primary literature. Entries are reviewed and explicitly published by an Entropy administrator."
+        lede="An editorial research archive built around the quantitative methods implemented in EntropyLite. When the database archive is empty, six source-controlled research briefs remain available as a clearly labelled catalogue. Persisted editions appear here after explicit editorial publication."
       />
 
       <main className="max-w-7xl mx-auto px-5 sm:px-8 py-16 sm:py-24">
@@ -93,7 +94,7 @@ export default function CadencePage() {
               >
                 <div className="flex items-center gap-3 mb-6 flex-wrap">
                   <span className="mkt-label text-[9px] bg-white text-carbon-950 px-2.5 py-1.5">
-                    Latest · {formatPublishDate(today.publishDate)}
+                    {today.researchMeta?.editorialVersion === "2.1-catalogue" ? "Research catalogue · reviewed brief" : `Latest · ${formatPublishDate(today.publishDate)}`}
                   </span>
                   <span className="mkt-label text-[9px] text-white/35">{today.discipline}</span>
                 </div>
@@ -132,7 +133,7 @@ export default function CadencePage() {
                             {entry.concept}
                           </h4>
                           <span className="mkt-label text-[9px] text-white/35 shrink-0">
-                            {formatPublishDate(entry.publishDate)}
+                            {entry.researchMeta?.editorialVersion === "2.1-catalogue" ? "Catalogue" : formatPublishDate(entry.publishDate)}
                           </span>
                         </div>
                         <p className="text-[13px] text-white/50 leading-relaxed mb-2">{entry.tagline}</p>
@@ -149,11 +150,11 @@ export default function CadencePage() {
 
           <div className="mt-16 pt-8 border-t border-hairline">
             <p className="text-[12px] text-white/40 leading-relaxed">
-              Cadence publishes research notes against EntropyLite’s quantitative architecture. Each entry carries primary references, implementation context and explicit failure modes. Publication is editorial and append-only; no AI provider is required.
+              Cadence documents the methods behind EntropyLite with primary references, implementation context and explicit failure modes. Source-controlled catalogue briefs are distinguished from editions persisted through the append-only editorial publication workflow. No AI provider is required.
             </p>
             {entries.length > 0 && (
               <p className="mkt-label text-[8px] text-white/25 mt-4">
-                Latest publication: {formatPublishDate(entries[0].publishDate)}
+                {entries[0].researchMeta?.editorialVersion === "2.1-catalogue" ? "Six source-controlled research briefs · database archive not yet populated" : `Latest publication: ${formatPublishDate(entries[0].publishDate)}`}
               </p>
             )}
           </div>
