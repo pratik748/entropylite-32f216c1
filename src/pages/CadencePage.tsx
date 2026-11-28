@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { ArrowRight, Clock, Loader2 } from "lucide-react";
 import PublicNav from "@/components/PublicNav";
 import SiteFooter from "@/components/marketing/SiteFooter";
@@ -8,6 +9,7 @@ import { fetchAllEntries, formatPublishDate, type CadenceEntry } from "@/data/ca
 
 export default function CadencePage() {
   const navigate = useNavigate();
+  const { isAdmin } = useIsAdmin();
   const [entries, setEntries] = useState<CadenceEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -57,7 +59,7 @@ export default function CadencePage() {
         lede="An editorial research archive built around the quantitative methods implemented in EntropyLite. Each entry documents the underlying mathematics, implementation boundary, failure modes and primary literature. Entries are reviewed and explicitly published by an Entropy administrator."
       />
 
-      <main className="max-w-7xl mx-auto px-5 sm:px-8 py-16 sm:py-24">
+      <main className="max-w-7xl mx-auto px-5 sm:px-8 py-16 sm:py-24">\n        {isAdmin && <div className="mb-8 flex justify-end"><Link to="/admin/cadence" className="mkt-label text-[10px] border border-hairline px-4 py-2 text-white/55 hover:text-white hover:border-white/35">Editorial desk →</Link></div>}
         <div className="lg:max-w-3xl">
           {loading && (
             <div className="flex items-center gap-2 text-white/40 mkt-num text-sm py-12">
