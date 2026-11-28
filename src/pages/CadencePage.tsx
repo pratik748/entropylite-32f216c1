@@ -28,8 +28,6 @@ export default function CadencePage() {
         if (cancelled) return;
         setEntries(list);
         setLoading(false);
-
-
       } catch (e) {
         if (!cancelled) {
           setError(e instanceof Error ? e.message : "Failed to load Cadence");
@@ -76,7 +74,7 @@ export default function CadencePage() {
           {!loading && !error && entries.length === 0 && (
             <div className="border border-hairline bg-carbon-900 p-8">
               <p className="mkt-label text-[10px] text-white/35 mb-4">
-                "Daily research brief"
+                Daily research brief
               </p>
               <p className="text-[14.5px] text-white/55 leading-relaxed">
                 Today’s research brief is assembled in your browser from a reviewed concept catalogue and public reference sources. No model call or server-side generation is required.
