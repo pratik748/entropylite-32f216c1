@@ -46,15 +46,15 @@ export default function CadencePage() {
       <PublicNav />
 
       <PageHeader
-        label="Cadence · Daily research stream"
+        label="Cadence · Quantitative research archive"
         title={
           <>
             One concept.
             <br />
-            <span className="text-white/40">Researched every day.</span>
+            <span className="text-white/40">Methods under examination.</span>
           </>
         }
-        lede="A research brief built around quantitative methods relevant to EntropyLite. Each entry sets out the mechanism, mathematical structure, practical limits and links to underlying source material. The daily topic is selected locally; public references are retrieved by your browser."
+        lede="An editorial research archive built around the quantitative methods implemented in EntropyLite. Each entry documents the underlying mathematics, implementation boundary, failure modes and primary literature. Entries are reviewed and explicitly published by an Entropy administrator."
       />
 
       <main className="max-w-7xl mx-auto px-5 sm:px-8 py-16 sm:py-24">
@@ -74,10 +74,10 @@ export default function CadencePage() {
           {!loading && !error && entries.length === 0 && (
             <div className="border border-hairline bg-carbon-900 p-8">
               <p className="mkt-label text-[10px] text-white/35 mb-4">
-                Daily research brief
+                No published entries yet
               </p>
               <p className="text-[14.5px] text-white/55 leading-relaxed">
-                Today’s research brief is assembled in your browser from a reviewed concept catalogue and public reference sources. No model call or server-side generation is required.
+                The Cadence archive is empty. Research notes appear here after editorial review and publication through Entropy’s existing administrative workflow.
               </p>
             </div>
           )}
@@ -90,7 +90,7 @@ export default function CadencePage() {
               >
                 <div className="flex items-center gap-3 mb-6 flex-wrap">
                   <span className="mkt-label text-[9px] bg-white text-carbon-950 px-2.5 py-1.5">
-                    Today · {formatPublishDate(today.publishDate)}
+                    Latest · {formatPublishDate(today.publishDate)}
                   </span>
                   <span className="mkt-label text-[9px] text-white/35">{today.discipline}</span>
                 </div>
@@ -112,7 +112,7 @@ export default function CadencePage() {
 
           {!loading && archive.length > 0 && (
             <section>
-              <p className="mkt-label text-[10px] text-white/35 mb-6">Earlier entries</p>
+              <p className="mkt-label text-[10px] text-white/35 mb-6">Research archive</p>
               <ul className="border-t border-hairline">
                 {archive.map((entry, i) => (
                   <li key={entry.slug}>
@@ -146,11 +146,11 @@ export default function CadencePage() {
 
           <div className="mt-16 pt-8 border-t border-hairline">
             <p className="text-[12px] text-white/40 leading-relaxed">
-              Cadence selects one reviewed quantitative concept each day. Research references are retrieved directly from public sources in the browser; mathematical explanations and limitations are maintained as reviewed editorial material. No AI provider or new backend function is involved. Free to read, no login required.
+              Cadence publishes research notes against EntropyLite’s quantitative architecture. Each entry carries primary references, implementation context and explicit failure modes. Publication is editorial and append-only; no AI provider is required.
             </p>
             {entries.length > 0 && (
               <p className="mkt-label text-[8px] text-white/25 mt-4">
-                Latest brief: {formatPublishDate(entries[0].publishDate)} · Daily topic date: India Standard Time
+                Latest publication: {formatPublishDate(entries[0].publishDate)}
               </p>
             )}
           </div>
