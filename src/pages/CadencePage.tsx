@@ -6,6 +6,7 @@ import PublicNav from "@/components/PublicNav";
 import SiteFooter from "@/components/marketing/SiteFooter";
 import { PageHeader } from "@/components/marketing/Section";
 import { fetchAllEntries, formatPublishDate, type CadenceEntry } from "@/data/cadence";
+import { buildCadenceCatalogue } from "@/data/cadenceResearch";
 
 export default function CadencePage() {
   const navigate = useNavigate();
@@ -28,7 +29,7 @@ export default function CadencePage() {
       try {
         const list = await fetchAllEntries();
         if (cancelled) return;
-        setEntries(list);
+        setEntries(list.length > 0 ? list : buildCadenceCatalogue());
         setLoading(false);
       } catch (e) {
         if (!cancelled) {
@@ -93,7 +94,7 @@ export default function CadencePage() {
               >
                 <div className="flex items-center gap-3 mb-6 flex-wrap">
                   <span className="mkt-label text-[9px] bg-white text-carbon-950 px-2.5 py-1.5">
-                    Latest · {formatPublishDate(today.publishDate)}
+                    {today.researchMeta?.editorialVersion === "2.1-catalogue" ? "Research catalogue · reviewed brief" : `Latest · ${formatPublishDate(today.publishDate)}`}
                   </span>
                   <span className="mkt-label text-[9px] text-white/35">{today.discipline}</span>
                 </div>
@@ -132,7 +133,7 @@ export default function CadencePage() {
                             {entry.concept}
                           </h4>
                           <span className="mkt-label text-[9px] text-white/35 shrink-0">
-                            {formatPublishDate(entry.publishDate)}
+                            {entry.researchMeta?.editorialVersion === "2.1-catalogue" ? "Catalogue" : formatPublishDate(entry.publishDate)}
                           </span>
                         </div>
                         <p className="text-[13px] text-white/50 leading-relaxed mb-2">{entry.tagline}</p>
@@ -153,7 +154,7 @@ export default function CadencePage() {
             </p>
             {entries.length > 0 && (
               <p className="mkt-label text-[8px] text-white/25 mt-4">
-                Latest publication: {formatPublishDate(entries[0].publishDate)}
+                {entries[0].researchMeta?.editorialVersion === "2.1-catalogue" ? "Six source-controlled research briefs · database archive not yet populated" : `Latest publication: ${formatPublishDate(entries[0].publishDate)}`}
               </p>
             )}
           </div>
