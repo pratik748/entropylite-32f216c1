@@ -119,7 +119,7 @@ export default function CadenceEntryPage() {
           <div className="flex items-center gap-3 mb-6">
             <span className="h-px w-8 bg-hairline-strong" />
             <span className="mkt-label text-[10px] text-white/55">
-              Cadence · {formatPublishDate(entry.publishDate)} · {entry.discipline}
+              Cadence · {formatPublishDate(entry.publishDate)} · {entry.discipline}{entry.researchMeta ? ` · ${entry.researchMeta.status === "approximation" ? "Approximation" : "Implemented method"}` : ""}
             </span>
           </div>
           <h1 className="mkt-display-2 mb-5 text-white">{entry.concept}</h1>
@@ -199,6 +199,27 @@ export default function CadenceEntryPage() {
           </ul>
         </Section>
 
+
+        {entry.sources && entry.sources.length > 0 && (
+          <Section label="05" title="Sources & further reading">
+            <ul className="border-t border-hairline">
+              {entry.sources.map((source) => (
+                <li key={source.url} className="py-4 border-b border-hairline">
+                  <a href={source.url} target="_blank" rel="noopener noreferrer" className="text-[14px] text-white/80 hover:text-white underline underline-offset-4 decoration-white/25">
+                    {source.title}
+                  </a>
+                  <p className="mt-1 mkt-label text-[9px] text-white/35">
+                    {source.citation}
+                  </p>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-3 text-[12px] leading-relaxed text-white/35">
+              Primary literature is linked for independent verification. This note is an original technical synthesis and does not reproduce source text.
+            </p>
+          </Section>
+        )}
+
         {/* Share block */}
         <div className="mt-16 pt-10 border-t border-hairline">
           <p className="mkt-label text-[10px] text-white/35 mb-5">Share this entry</p>
@@ -231,8 +252,7 @@ export default function CadenceEntryPage() {
             </button>
           </div>
           <p className="mt-6 text-[12px] text-white/40 leading-relaxed">
-            Cadence is published by Entropy. Free to read, free to share, no login required. If you
-            find an error in the math or the framing, we want to hear about it.
+            Cadence is published by Entropy. Research notes document the method, the implementation boundary and the evidence base. If you identify a mathematical or methodological error, please contact the editorial team.
           </p>
         </div>
       </article>

@@ -1,9 +1,17 @@
 // Cadence, daily research stream
-// Entries live in the `cadence_entries` Supabase table, generated daily by
-// the `cadence-generate` edge function (cron'd via pg_cron at 06:00 UTC).
-// This module is the typed data-access layer.
+// Archived entries are read from the existing database. The current daily brief
+// is assembled in the browser from a reviewed topic catalogue and public references.
 
 import { supabase } from "@/integrations/supabase/client";
+
+export type CadenceSource = {
+  title: string;
+  url: string;
+  publisher: string;
+  citation: string;
+  date?: string;
+  kind: "primary-paper" | "technical-reference";
+};
 
 export type CadenceSection = {
   heading: string;
@@ -27,6 +35,8 @@ export type CadenceEntry = {
   mathematicalCore: CadenceSection[];
   failureModes: string[];
   providersUsed: string[];
+  sources?: CadenceSource[];
+  researchMeta?: { status: "implemented" | "approximation"; modules: string[]; editorialVersion: string };
 };
 
 type DbRow = {
@@ -43,6 +53,7 @@ type DbRow = {
   mathematical_core: unknown;
   failure_modes: unknown;
   providers_used: unknown;
+  generation_meta: unknown;
 };
 
 function fromRow(r: DbRow): CadenceEntry {
@@ -65,6 +76,10 @@ function fromRow(r: DbRow): CadenceEntry {
     mathematicalCore: core,
     failureModes: fails,
     providersUsed: providers,
+    sources: Array.isArray((r.generation_meta as Record<string, unknown> | null)?.sources)
+      ? ((r.generation_meta as Record<string, unknown>).sources as CadenceSource[])
+      : [],
+    researchMeta: ((r.generation_meta as Record<string, unknown> | null)?.researchMeta as CadenceEntry["researchMeta"]) ?? undefined,
   };
 }
 
@@ -72,7 +87,7 @@ export async function fetchAllEntries(limit = 60): Promise<CadenceEntry[]> {
   const { data, error } = await supabase
     .from("cadence_entries")
     .select(
-      "slug, publish_date, concept, tagline, discipline, read_minutes, why_it_matters, inside_caption, inside_annotation, image_url, mathematical_core, failure_modes, providers_used",
+      "slug, publish_date, concept, tagline, discipline, read_minutes, why_it_matters, inside_caption, inside_annotation, image_url, mathematical_core, failure_modes, providers_used, generation_meta",
     )
     .order("publish_date", { ascending: false })
     .limit(limit);
@@ -84,7 +99,7 @@ export async function fetchEntryBySlug(slug: string): Promise<CadenceEntry | nul
   const { data, error } = await supabase
     .from("cadence_entries")
     .select(
-      "slug, publish_date, concept, tagline, discipline, read_minutes, why_it_matters, inside_caption, inside_annotation, image_url, mathematical_core, failure_modes, providers_used",
+      "slug, publish_date, concept, tagline, discipline, read_minutes, why_it_matters, inside_caption, inside_annotation, image_url, mathematical_core, failure_modes, providers_used, generation_meta",
     )
     .eq("slug", slug)
     .maybeSingle();

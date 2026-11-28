@@ -21,6 +21,7 @@ import CadencePage from "./pages/CadencePage";
 import CadenceEntryPage from "./pages/CadenceEntryPage";
 import CompanyWorkstationPage from "./pages/CompanyWorkstationPage";
 import AdminApiManagerPage from "./pages/AdminApiManagerPage";
+import AdminCadencePage from "./pages/AdminCadencePage";
 import { DemoProvider, useDemo } from "./demo/DemoProvider";
 
 const queryClient = new QueryClient();
@@ -120,6 +121,14 @@ const App = () => (
             element={
               <AuthGate>
                 <CompanyWorkstationPage />
+              </AuthGate>
+            }
+          />
+          <Route
+            path="/admin/cadence"
+            element={
+              <AuthGate>
+                <AdminCadencePage />
               </AuthGate>
             }
           />

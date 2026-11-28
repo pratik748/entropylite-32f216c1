@@ -1,18 +1,18 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { ArrowRight, Clock, Loader2 } from "lucide-react";
 import PublicNav from "@/components/PublicNav";
 import SiteFooter from "@/components/marketing/SiteFooter";
 import { PageHeader } from "@/components/marketing/Section";
 import { fetchAllEntries, formatPublishDate, type CadenceEntry } from "@/data/cadence";
-import { supabase } from "@/integrations/supabase/client";
 
 export default function CadencePage() {
   const navigate = useNavigate();
+  const { isAdmin } = useIsAdmin();
   const [entries, setEntries] = useState<CadenceEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [generating, setGenerating] = useState(false);
 
   useEffect(() => {
     document.title = "Cadence | Entropy, daily research on the math behind the system";
@@ -20,7 +20,7 @@ export default function CadencePage() {
     if (meta)
       meta.setAttribute(
         "content",
-        "A daily research stream from Entropy. One concept per 24 hours, unpacked with intuition, mathematics, and live system traces.",
+        "A daily research brief from Entropy. One quantitative concept, its mathematical structure, limitations and source trail.",
       );
 
     let cancelled = false;
@@ -30,21 +30,6 @@ export default function CadencePage() {
         if (cancelled) return;
         setEntries(list);
         setLoading(false);
-
-        // Self-heal: if no entries exist, trigger a one-shot generation (once per session)
-        if (list.length === 0 && !sessionStorage.getItem("cadence_self_heal_attempted")) {
-          sessionStorage.setItem("cadence_self_heal_attempted", "1");
-          setGenerating(true);
-          try {
-            await supabase.functions.invoke("cadence-generate", { body: { force: true } });
-            const refreshed = await fetchAllEntries();
-            if (!cancelled) setEntries(refreshed);
-          } catch (genErr) {
-            console.warn("Cadence self-heal failed:", genErr);
-          } finally {
-            if (!cancelled) setGenerating(false);
-          }
-        }
       } catch (e) {
         if (!cancelled) {
           setError(e instanceof Error ? e.message : "Failed to load Cadence");
@@ -63,18 +48,19 @@ export default function CadencePage() {
       <PublicNav />
 
       <PageHeader
-        label="Cadence · Daily research stream"
+        label="Cadence · Quantitative research archive"
         title={
           <>
             One concept.
             <br />
-            <span className="text-white/40">Unpacked every 24 hours.</span>
+            <span className="text-white/40">Methods under examination.</span>
           </>
         }
-        lede="A research note from inside Entropy. Each entry takes a single idea that powers the system, a model, a measure, a structural assumption, and unpacks it the way a quant team briefs a new hire: intuition first, math second, and a diagram showing exactly where the idea lands in production."
+        lede="An editorial research archive built around the quantitative methods implemented in EntropyLite. Each entry documents the underlying mathematics, implementation boundary, failure modes and primary literature. Entries are reviewed and explicitly published by an Entropy administrator."
       />
 
       <main className="max-w-7xl mx-auto px-5 sm:px-8 py-16 sm:py-24">
+        {isAdmin && <div className="mb-8 flex justify-end"><Link to="/admin/cadence" className="mkt-label text-[10px] border border-hairline px-4 py-2 text-white/55 hover:text-white hover:border-white/35">Editorial desk →</Link></div>}
         <div className="lg:max-w-3xl">
           {loading && (
             <div className="flex items-center gap-2 text-white/40 mkt-num text-sm py-12">
@@ -91,20 +77,11 @@ export default function CadencePage() {
           {!loading && !error && entries.length === 0 && (
             <div className="border border-hairline bg-carbon-900 p-8">
               <p className="mkt-label text-[10px] text-white/35 mb-4">
-                {generating ? "Generating today's entry…" : "First entry inbound"}
+                No published entries yet
               </p>
-              {generating ? (
-                <div className="flex items-center gap-2 text-white/55 text-sm">
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Multi-provider research in progress. This usually takes 30–60 seconds, refresh in a moment.
-                </div>
-              ) : (
-                <p className="text-[14.5px] text-white/55 leading-relaxed">
-                  The daily research generator is warming up. The first Cadence entry will publish
-                  within 24 hours, and a new one every day after that, automatically curated,
-                  multi-provider researched, peer-critiqued, and illustrated.
-                </p>
-              )}
+              <p className="text-[14.5px] text-white/55 leading-relaxed">
+                The Cadence archive is empty. Research notes appear here after editorial review and publication through Entropy’s existing administrative workflow.
+              </p>
             </div>
           )}
 
@@ -116,7 +93,7 @@ export default function CadencePage() {
               >
                 <div className="flex items-center gap-3 mb-6 flex-wrap">
                   <span className="mkt-label text-[9px] bg-white text-carbon-950 px-2.5 py-1.5">
-                    Today · {formatPublishDate(today.publishDate)}
+                    Latest · {formatPublishDate(today.publishDate)}
                   </span>
                   <span className="mkt-label text-[9px] text-white/35">{today.discipline}</span>
                 </div>
@@ -138,7 +115,7 @@ export default function CadencePage() {
 
           {!loading && archive.length > 0 && (
             <section>
-              <p className="mkt-label text-[10px] text-white/35 mb-6">Earlier entries</p>
+              <p className="mkt-label text-[10px] text-white/35 mb-6">Research archive</p>
               <ul className="border-t border-hairline">
                 {archive.map((entry, i) => (
                   <li key={entry.slug}>
@@ -172,13 +149,11 @@ export default function CadencePage() {
 
           <div className="mt-16 pt-8 border-t border-hairline">
             <p className="text-[12px] text-white/40 leading-relaxed">
-              Cadence is generated daily by Entropy. Each entry is researched in parallel by multiple
-              AI providers, synthesized through a critic pass, and illustrated with a custom diagram.
-              Free to read, free to share, no login required.
+              Cadence publishes research notes against EntropyLite’s quantitative architecture. Each entry carries primary references, implementation context and explicit failure modes. Publication is editorial and append-only; no AI provider is required.
             </p>
             {entries.length > 0 && (
               <p className="mkt-label text-[8px] text-white/25 mt-4">
-                Latest entry: {formatPublishDate(entries[0].publishDate)} · Next scheduled: 06:00 UTC daily
+                Latest publication: {formatPublishDate(entries[0].publishDate)}
               </p>
             )}
           </div>
