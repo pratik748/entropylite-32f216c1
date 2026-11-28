@@ -5,6 +5,14 @@
 
 import { supabase } from "@/integrations/supabase/client";
 
+export type CadenceSource = {
+  title: string;
+  url: string;
+  publisher: string;
+  date?: string;
+  kind: "encyclopedia" | "research-index";
+};
+
 export type CadenceSection = {
   heading: string;
   body: string;
@@ -27,6 +35,7 @@ export type CadenceEntry = {
   mathematicalCore: CadenceSection[];
   failureModes: string[];
   providersUsed: string[];
+  sources?: CadenceSource[];
 };
 
 type DbRow = {
@@ -77,7 +86,11 @@ export async function fetchAllEntries(limit = 60): Promise<CadenceEntry[]> {
     .order("publish_date", { ascending: false })
     .limit(limit);
   if (error) throw error;
-  return (data ?? []).map((r) => fromRow(r as DbRow));
+  const archived = (data ?? []).map((r) => fromRow(r as DbRow));
+  const { fetchDailyResearchEntry } = await import("@/data/cadenceResearch");
+  const daily = await fetchDailyResearchEntry();
+  if (archived.some((entry) => entry.publishDate === daily.publishDate)) return archived;
+  return [daily, ...archived].slice(0, limit);
 }
 
 export async function fetchEntryBySlug(slug: string): Promise<CadenceEntry | null> {
@@ -89,7 +102,9 @@ export async function fetchEntryBySlug(slug: string): Promise<CadenceEntry | nul
     .eq("slug", slug)
     .maybeSingle();
   if (error) throw error;
-  return data ? fromRow(data as DbRow) : null;
+  if (data) return fromRow(data as DbRow);
+  const { fetchDailyResearchEntryIfSlug } = await import("@/data/cadenceResearch");
+  return fetchDailyResearchEntryIfSlug(slug);
 }
 
 export function formatPublishDate(iso: string): string {
