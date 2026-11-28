@@ -97,8 +97,8 @@ const topics:Topic[] = [
  ],
  failures:["A low threshold violates the asymptotic approximation; a high threshold leaves too few exceedances.","Treating clustered exceedances as independent understates uncertainty.","When ξ ≥ 1, the GPD mean and model-based Expected Shortfall are infinite.","The fitted tail extrapolates beyond observed data and must disclose parameter and threshold uncertainty."],
  sources:[
-  {title:"Modelling Extremal Events for Insurance and Finance",citation:"McNeil, A. J. & Frey, R. (2000), Journal of Empirical Finance, 7(3–4), 271–300.",publisher:"Journal of Empirical Finance",date:"2000",url:"https://doi.org/10.1016/S0927-5398(00)00012-8",kind:"primary-paper"},
-  {title:"A Unified Approach to the Estimation of Pareto, Exponential, and Weibull Distributions",citation:"Hosking, J. R. M. & Wallis, J. R. (1987), Technometrics, 29(3), 339–349.",publisher:"Technometrics",date:"1987",url:"https://doi.org/10.1080/00401706.1987.10488243",kind:"primary-paper"}
+  {title:"Estimation of Tail-Related Risk Measures for Heteroscedastic Financial Time Series: An Extreme Value Approach",citation:"McNeil, A. J. & Frey, R. (2000), Journal of Empirical Finance, 7(3–4), 271–300.",publisher:"Journal of Empirical Finance",date:"2000",url:"https://doi.org/10.1016/S0927-5398(00)00012-8",kind:"primary-paper"},
+  {title:"Models for Exceedances Over High Thresholds",citation:"Davison, A. C. & Smith, R. L. (1990), Journal of the Royal Statistical Society: Series B, 52(3), 393–425.",publisher:"Journal of the Royal Statistical Society: Series B",date:"1990",url:"https://doi.org/10.1111/j.2517-6161.1990.tb01796.x",kind:"primary-paper"}
  ]
 },
 {
@@ -115,7 +115,7 @@ const topics:Topic[] = [
  ],
  failures:["A calibrated model can have no discrimination or investment value.","Small samples produce noisy reliability estimates; bucket counts and uncertainty intervals are mandatory.","Changing event definitions or horizons makes scores incomparable.","Scoring before the outcome window closes creates leakage."],
  sources:[
-  {title:"Evaluating the Quality of Probabilistic Forecasts",citation:"Brier, G. W. (1950), Monthly Weather Review, 78(1), 1–3.",publisher:"Monthly Weather Review",date:"1950",url:"https://doi.org/10.1175/1520-0493(1950)078<0001:ETQOPF>2.0.CO;2",kind:"primary-paper"},
+  {title:"Evaluating the Quality of Probabilistic Forecasts",citation:"Brier, G. W. (1950), "Verification of Forecasts Expressed in Terms of Probability", Monthly Weather Review, 78(1), 1–3.",publisher:"Monthly Weather Review",date:"1950",url:"https://doi.org/10.1175/1520-0493%281950%29078%3C0001%3AVOFEIT%3E2.0.CO%3B2",kind:"primary-paper"},
   {title:"Strictly Proper Scoring Rules, Prediction, and Estimation",citation:"Gneiting, T. & Raftery, A. E. (2007), Journal of the American Statistical Association, 102(477), 359–378.",publisher:"Journal of the American Statistical Association",date:"2007",url:"https://doi.org/10.1198/016214506000001437",kind:"primary-paper"}
  ]
 }
