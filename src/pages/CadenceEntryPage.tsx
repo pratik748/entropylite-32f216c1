@@ -199,6 +199,27 @@ export default function CadenceEntryPage() {
           </ul>
         </Section>
 
+
+        {entry.sources && entry.sources.length > 0 && (
+          <Section label="05" title="Sources & further reading">
+            <ul className="border-t border-hairline">
+              {entry.sources.map((source) => (
+                <li key={source.url} className="py-4 border-b border-hairline">
+                  <a href={source.url} target="_blank" rel="noopener noreferrer" className="text-[14px] text-white/80 hover:text-white underline underline-offset-4 decoration-white/25">
+                    {source.title}
+                  </a>
+                  <p className="mt-1 mkt-label text-[9px] text-white/35">
+                    {source.publisher}{source.date ? ` · ${source.date}` : ""} · {source.kind === "encyclopedia" ? "Reference overview" : "Research index"}
+                  </p>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-3 text-[12px] leading-relaxed text-white/35">
+              Source links are provided for verification and further reading. The research note is editorial material, not a verbatim reproduction of these sources.
+            </p>
+          </Section>
+        )}
+
         {/* Share block */}
         <div className="mt-16 pt-10 border-t border-hairline">
           <p className="mkt-label text-[10px] text-white/35 mb-5">Share this entry</p>
@@ -231,8 +252,7 @@ export default function CadenceEntryPage() {
             </button>
           </div>
           <p className="mt-6 text-[12px] text-white/40 leading-relaxed">
-            Cadence is published by Entropy. Free to read, free to share, no login required. If you
-            find an error in the math or the framing, we want to hear about it.
+            Cadence is published by Entropy. The daily brief is assembled in the browser from reviewed material and public references. If you find an error in the mathematics or framing, we want to hear about it.
           </p>
         </div>
       </article>
