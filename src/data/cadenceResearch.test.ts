@@ -34,10 +34,19 @@ describe("Cadence editorial catalogue", () => {
   });
 
   it("labels the lightweight correlation implementation honestly", () => {
-    const draft = buildNextCadenceDraft(["Covariance Estimation Under High Dimensionality"]);
-    if (draft?.concept === "Dynamic Correlation and the Limits of DCC-Lite") {
-      expect(draft.researchMeta?.status).toBe("approximation");
-      expect(draft.insideTheSystem.annotation).toContain("not canonical DCC");
+    const published: string[] = [];
+    let dccDraft = null as ReturnType<typeof buildNextCadenceDraft>;
+    for (let i = 0; i < 6; i++) {
+      const draft = buildNextCadenceDraft(published);
+      if (!draft) break;
+      if (draft.concept === "Dynamic Correlation and the Limits of DCC-Lite") {
+        dccDraft = draft;
+        break;
+      }
+      published.push(draft.concept);
     }
+    expect(dccDraft).not.toBeNull();
+    expect(dccDraft!.researchMeta?.status).toBe("approximation");
+    expect(dccDraft!.insideTheSystem.annotation).toContain("not canonical DCC");
   });
 });
