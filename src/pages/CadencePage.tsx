@@ -57,7 +57,7 @@ export default function CadencePage() {
             <span className="text-white/40">Methods under examination.</span>
           </>
         }
-        lede="An editorial research archive built around the quantitative methods implemented in EntropyLite. Each entry documents the underlying mathematics, implementation boundary, failure modes and primary literature. Entries are reviewed and explicitly published by an Entropy administrator."
+        lede="An editorial research archive built around the quantitative methods implemented in EntropyLite. When the database archive is empty, six source-controlled research briefs remain available as a clearly labelled catalogue. Persisted editions appear here after explicit editorial publication."
       />
 
       <main className="max-w-7xl mx-auto px-5 sm:px-8 py-16 sm:py-24">
@@ -150,7 +150,7 @@ export default function CadencePage() {
 
           <div className="mt-16 pt-8 border-t border-hairline">
             <p className="text-[12px] text-white/40 leading-relaxed">
-              Cadence publishes research notes against EntropyLite’s quantitative architecture. Each entry carries primary references, implementation context and explicit failure modes. Publication is editorial and append-only; no AI provider is required.
+              Cadence documents the methods behind EntropyLite with primary references, implementation context and explicit failure modes. Source-controlled catalogue briefs are distinguished from editions persisted through the append-only editorial publication workflow. No AI provider is required.
             </p>
             {entries.length > 0 && (
               <p className="mkt-label text-[8px] text-white/25 mt-4">
