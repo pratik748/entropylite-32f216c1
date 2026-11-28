@@ -1,7 +1,6 @@
 // Cadence, daily research stream
-// Entries live in the `cadence_entries` Supabase table, generated daily by
-// the `cadence-generate` edge function (cron'd via pg_cron at 06:00 UTC).
-// This module is the typed data-access layer.
+// Archived entries are read from the existing database. The current daily brief
+// is assembled in the browser from a reviewed topic catalogue and public references.
 
 import { supabase } from "@/integrations/supabase/client";
 
