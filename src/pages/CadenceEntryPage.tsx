@@ -209,13 +209,13 @@ export default function CadenceEntryPage() {
                     {source.title}
                   </a>
                   <p className="mt-1 mkt-label text-[9px] text-white/35">
-                    {source.publisher}{source.date ? ` · ${source.date}` : ""} · {source.kind === "encyclopedia" ? "Reference overview" : "Research index"}
+                    {source.citation}
                   </p>
                 </li>
               ))}
             </ul>
             <p className="mt-3 text-[12px] leading-relaxed text-white/35">
-              Source links are provided for verification and further reading. The research note is editorial material, not a verbatim reproduction of these sources.
+              Primary literature is linked for independent verification. This note is an original technical synthesis and does not reproduce source text.
             </p>
           </Section>
         )}
@@ -252,7 +252,7 @@ export default function CadenceEntryPage() {
             </button>
           </div>
           <p className="mt-6 text-[12px] text-white/40 leading-relaxed">
-            Cadence is published by Entropy. The daily brief is assembled in the browser from reviewed material and public references. If you find an error in the mathematics or framing, we want to hear about it.
+            Cadence is published by Entropy. Research notes document the method, the implementation boundary and the evidence base. If you identify a mathematical or methodological error, please contact the editorial team.
           </p>
         </div>
       </article>
