@@ -1,222 +1,148 @@
 /**
- * Deterministic browser-side Cadence research. No model, secrets, Edge Function,
- * backend write, or new infrastructure is used.
+ * Reviewed Cadence research catalogue. Draft generation is deterministic and
+ * browser-local; publishing is an explicit authenticated admin action.
  */
 import type { CadenceEntry, CadenceSource } from "@/data/cadence";
 
 type Topic = {
-  key: string; concept: string; discipline: string; tagline: string; wiki: string;
-  why: string; inside: string; heading: string; body: string; equation: string; failures: string[];
+  key:string; concept:string; discipline:string; tagline:string; why:string; system:string;
+  modules:string[]; status:"implemented"|"approximation";
+  sections:{heading:string;body:string;equation?:string}[];
+  failures:string[]; sources:CadenceSource[];
 };
-
-const TOPICS: Topic[] = [
-  {
-    key: "ledoit-wolf", concept: "Ledoit–Wolf Covariance Shrinkage",
-    discipline: "High-Dimensional Statistics · Portfolio Construction",
-    tagline: "A covariance matrix can be invertible and still be dangerously wrong.",
-    wiki: "Shrinkage (statistics)",
-    why: "Portfolio optimisers invert covariance estimates and can amplify small estimation errors into large positions. When the number of assets is not small relative to the available observations, the sample covariance matrix is noisy, particularly in its smallest eigenvalues. Ledoit–Wolf shrinkage blends the sample estimate with a structured target, trading some bias for a reduction in estimation variance. The method is useful in high-dimensional portfolio construction, risk attribution and correlated simulation. It does not reveal the true dependence structure: the target is a modelling choice, and the estimator remains exposed to serial dependence, heavy tails and structural breaks. The practical question is not whether the matrix is mathematically valid, but whether its estimation error remains controlled when downstream optimisation uses it.",
-    inside: "In EntropyLite, covariance estimation belongs upstream of portfolio construction and correlated-risk simulation. A research record should expose the sample window, asset count, shrinkage intensity, target matrix and eigenvalue spectrum. Downstream components should consume a versioned estimate rather than silently recomputing their own. This note describes the method and its architectural relevance; it does not claim a live production run used this estimate.",
-    heading: "The shrinkage estimator",
-    body: "S is the sample covariance matrix, F is a structured target and δ is the shrinkage intensity. At δ = 0 the estimate is the raw sample covariance; at δ = 1 it is the target. Ledoit–Wolf estimates δ to reduce expected squared estimation error under its assumptions. The target is a modelling choice, not a discovered truth. The objective is improved out-of-sample estimation, not a smoother-looking matrix.",
-    equation: "Σ̂ = (1 − δ) S + δ F,   0 ≤ δ ≤ 1",
-    failures: ["A misspecified target introduces systematic bias; shrinkage cannot rescue an inappropriate dependence model.", "Serial dependence, heavy tails and structural breaks can invalidate the nominal estimation assumptions.", "A stable covariance estimate does not guarantee stable weights when expected returns or constraints are unstable."]
-  },
-  {
-    key: "hmm-regimes", concept: "Hidden Markov Models for Regime Detection",
-    discipline: "Stochastic Processes · State-Space Models",
-    tagline: "The regime is latent; its probability is an estimate.",
-    wiki: "Hidden Markov model",
-    why: "A market can exhibit materially different return and volatility behaviour across time. An unconditional distribution averages those states together and can understate transition risk. A Hidden Markov Model represents observations as emissions from an unobserved discrete state process. It estimates transition probabilities and state-conditional emission parameters, then computes filtered probabilities for the current state. Those probabilities can provide conditional context for risk limits, allocation and strategy evaluation. They are not labels supplied by the market. A model that identifies regimes retrospectively may be much less useful in real time. The distinction between filtered probabilities, which use information available up to the present, and smoothed probabilities, which also use future observations, is critical.",
-    inside: "In EntropyLite, regime probabilities should be displayed with the observation window, feature definition, transition matrix, emission assumptions and whether the output is filtered or smoothed. Downstream decisions must consume the filtered distribution available at decision time. A regime label without probability, model version and timestamp is not an adequate research record.",
-    heading: "Filtering the latent state",
-    body: "zₜ is the hidden state and xₜ is the observed feature vector. The transition term propagates the previous filtered state distribution; the emission likelihood updates it using the new observation. Normalisation makes probabilities sum to one. The recursion is causal when parameters are estimated only from data available at the time. Estimating parameters on the full sample can still leak future information into historical probabilities.",
-    equation: "P(zₜ=j | x₁:ₜ) ∝ p(xₜ | zₜ=j) Σᵢ P(zₜ=j | zₜ₋₁=i) P(zₜ₋₁=i | x₁:ₜ₋₁)",
-    failures: ["The number of states is a modelling choice; extra states can fit noise and create unstable interpretations.", "Gaussian emissions can understate heavy tails and distort state inference after extreme observations.", "Smoothed probabilities use future data and must not be represented as information available to a historical decision."]
-  },
-  {
-    key: "kelly", concept: "Kelly Criterion",
-    discipline: "Information Theory · Capital Allocation",
-    tagline: "Maximising expected log wealth is not the same as minimising ruin risk.",
-    wiki: "Kelly criterion",
-    why: "Position sizing determines how quickly an edge compounds and how severely estimation error is punished. The Kelly criterion chooses the fraction of capital that maximises expected logarithmic wealth under a specified return distribution. In a binary bet, the optimal fraction depends on win probability and payoff ratio. The result accounts for compounding rather than maximising the next trade's expected profit. Its assumptions are demanding: probabilities and payoffs must be estimated well, opportunities must be modelled correctly, and the investor must tolerate the drawdowns. Full Kelly is highly sensitive to parameter error. Fractional Kelly, exposure constraints and drawdown controls can reduce the cost of uncertainty. A positive estimated edge is not, by itself, a sizing instruction.",
-    inside: "In EntropyLite, Kelly sizing belongs downstream of a separately validated edge estimate and upstream of portfolio exposure constraints. The audit trail should show win probability, payoff ratio, uncertainty, chosen fraction and caps applied by risk controls. If inputs are not statistically defensible, the correct output is no allocation rather than a precise-looking fraction.",
-    heading: "The binary-bet solution",
-    body: "p is the probability of winning, q is the probability of losing, b is net profit per unit staked on a win, and f is the fraction of wealth staked. This expression maximises expected log wealth in the idealised repeated-bet setting. It assumes probabilities and payoff ratios are stable and known. For continuous returns, the objective is to maximise E[log(1 + fR)] subject to positive wealth.",
-    equation: "f* = (b p − q) / b,   q = 1 − p",
-    failures: ["Small errors in estimated probabilities or payoffs can materially overstate the optimal fraction.", "Correlated opportunities invalidate independent bet sizing; portfolio-level dependence matters.", "The log-optimal solution can experience severe interim drawdowns and may violate liquidity or mandate constraints."]
-  },
-  {
-    key: "cvar", concept: "Conditional Value-at-Risk (CVaR)",
-    discipline: "Risk Theory · Tail Risk",
-    tagline: "A quantile marks the threshold; expected shortfall measures the tail beyond it.",
-    wiki: "Expected shortfall",
-    why: "Value-at-Risk reports a loss quantile at a chosen confidence level. It does not describe how severe losses may be after that threshold is crossed. Expected shortfall, commonly called CVaR in optimisation contexts, measures average loss in the tail beyond the quantile for continuous distributions. This makes it useful for comparing portfolios with different tail shapes and is coherent under standard conditions. The estimate remains model-dependent: historical windows may contain too few tail observations, parametric distributions can understate extremes, and simulated tails inherit the assumptions of the simulator. A CVaR number without horizon, confidence level, loss convention and estimation method is incomplete.",
-    inside: "In EntropyLite, tail-risk outputs should identify the horizon, confidence level, scenario count or historical window, and loss convention. Portfolio CVaR cannot be inferred by simply adding individual asset CVaRs because dependence changes the aggregate tail. The measure is a risk summary, not a maximum-loss guarantee.",
-    heading: "Expected loss in the tail",
-    body: "L denotes portfolio loss and VaRα is its α-quantile. For continuous loss distributions, expected shortfall is the conditional mean loss beyond that quantile. With discrete scenarios, the quantile-integral definition is more robust and avoids ambiguity when many scenarios share the quantile loss.",
-    equation: "ESα(L) = E[L | L ≥ VaRα(L)]",
-    failures: ["Short samples contain few extreme observations, making non-parametric tail estimates noisy.", "A misspecified dependence model can understate simultaneous losses even when marginal distributions look reasonable.", "Expected shortfall is not a maximum-loss bound; realised losses can exceed the reported tail average."]
-  },
-  {
-    key: "black-litterman", concept: "Black–Litterman Portfolio Model",
-    discipline: "Bayesian Portfolio Theory · Views Integration",
-    tagline: "A disciplined way to combine a prior with uncertain views.",
-    wiki: "Black–Litterman model",
-    why: "Mean–variance optimisation is sensitive to expected-return inputs. Small changes in estimated means can produce extreme weights because the optimiser treats those estimates as precise. Black–Litterman starts from equilibrium-implied returns and combines them with explicit investor views, weighted by their uncertainty. The result is a posterior expected-return vector for portfolio construction. The method does not eliminate estimation risk; it makes prior, views and confidence assumptions explicit. Its output can be dominated by the risk-aversion parameter, covariance matrix, view matrix or uncertainty scale. A credible implementation exposes these inputs rather than presenting posterior weights as objective truth.",
-    inside: "In EntropyLite, the audit trail should include equilibrium prior, covariance estimate, view matrix, view vector, uncertainty matrix and posterior result. Each view should have a source, timestamp and confidence rationale. Show portfolio weights before and after constraints to separate the effect of views from the optimiser.",
-    heading: "Bayesian combination of prior and views",
-    body: "Π is the equilibrium prior return vector, Σ is covariance, τ scales prior uncertainty, P maps assets to views, Q contains view returns and Ω is the view-error covariance matrix. The posterior is a precision-weighted combination: low-uncertainty views exert more influence, while uncertain views leave it closer to the prior. Matrix dimensions and units must be consistent.",
-    equation: "μBL = [(τΣ)⁻¹ + PᵀΩ⁻¹P]⁻¹[(τΣ)⁻¹Π + PᵀΩ⁻¹Q]",
-    failures: ["A poor equilibrium prior can anchor the posterior around an inappropriate baseline.", "Overconfident views, represented by an Ω that is too small, can dominate and create concentrated portfolios.", "Inconsistent units, asset ordering or matrix dimensions can produce plausible-looking but invalid outputs."]
-  },
-  {
-    key: "garch", concept: "GARCH Volatility Clustering",
-    discipline: "Econometrics · Conditional Volatility",
-    tagline: "Volatility is dynamic; yesterday's shock can change tomorrow's risk.",
-    wiki: "Autoregressive conditional heteroskedasticity",
-    why: "Financial returns often show little linear autocorrelation while their squared or absolute values remain serially dependent. Large moves tend to cluster and quiet periods tend to persist. GARCH models capture this by making conditional variance depend on past squared shocks and past conditional variance. This offers a practical alternative to constant-volatility assumptions for forecasting and risk measurement. Usefulness depends on the innovation distribution, parameter stability and estimation window. A symmetric specification may miss leverage effects, while a fitted model can react poorly to structural breaks. Volatility forecasts are conditional estimates, not observations of a fixed latent truth.",
-    inside: "In EntropyLite, a volatility forecast should identify model specification, innovation distribution, fitted parameters, residual diagnostics and forecast horizon. Downstream risk calculations should identify the forecast version they consumed. Comparing forecasts with realised volatility is necessary to detect calibration drift.",
-    heading: "The GARCH(1,1) variance recursion",
-    body: "εₜ is the return innovation and hₜ is conditional variance. ω is the long-run variance component, α controls response to the latest squared shock, and β controls persistence from the previous variance estimate. Under positivity and stationarity conditions, the model produces time-varying conditional variance. Residual diagnostics and distributional assumptions remain essential.",
-    equation: "hₜ = ω + α ε²ₜ₋₁ + β hₜ₋₁",
-    failures: ["A symmetric specification can miss asymmetric volatility responses to negative and positive shocks.", "Near-integrated persistence can make forecasts slow to adapt after structural change.", "A reasonable variance forecast does not guarantee that the assumed tail distribution is correct."]
-  },
-  {
-    key: "black-scholes", concept: "Black–Scholes–Merton and the Greeks",
-    discipline: "Derivatives Pricing · Risk Sensitivities",
-    tagline: "A price is conditional on assumptions; Greeks describe local sensitivity.",
-    wiki: "Black–Scholes model",
-    why: "An option's value depends on more than the direction of its underlying asset. Time, volatility, rates and payoff shape all matter. Black–Scholes–Merton gives a benchmark price for European options under restrictive assumptions including lognormal prices, constant volatility and frictionless continuous hedging. Greeks describe local sensitivities to spot, volatility and time. They are useful for risk attribution, but local sensitivities can mislead when the market moves materially or volatility surfaces change. The model is best treated as a reference framework whose assumptions and calibration remain visible.",
-    inside: "In EntropyLite, option valuation should distinguish model price from market price and show volatility input, maturity, rates, dividend assumptions and contract conventions. Greeks should be recalculated under the same market snapshot and supplemented by scenario repricing for large moves. Delta alone is not a complete options risk report.",
-    heading: "The European call benchmark",
-    body: "S₀ is spot, K is strike, T is time to expiry, r is the continuously compounded risk-free rate, σ is volatility and N is the standard normal cumulative distribution. d₂ = d₁ − σ√T. The formula assumes idealised trading conditions. In practice, implied volatility varies by strike and maturity, so a single constant σ is an approximation.",
-    equation: "C = S₀N(d₁) − Ke⁻ʳᵀN(d₂),   d₁ = [ln(S₀/K) + (r + σ²/2)T] / (σ√T)",
-    failures: ["Volatility smiles and skews violate the constant-volatility assumption.", "Discrete hedging, transaction costs, jumps and gaps create risks absent from continuous hedging.", "Greeks are local derivatives; large moves require full repricing rather than linear extrapolation."]
-  },
-  {
-    key: "cointegration", concept: "Cointegration and Pairs Trading",
-    discipline: "Time-Series Econometrics · Statistical Arbitrage",
-    tagline: "Two drifting series can share a stable long-run relationship.",
-    wiki: "Cointegration",
-    why: "A spread between two non-stationary price series can appear mean-reverting by chance. Cointegration tests whether a linear combination of individually non-stationary series is stationary. This is central to some statistical-arbitrage strategies because it distinguishes a potentially stable long-run relationship from simple correlation. The Engle–Granger method estimates a long-run relation and tests residuals for a unit root using appropriate critical values. Even a statistically credible relationship can break when economic linkages, market structure or financing conditions change.",
-    inside: "In EntropyLite, a pairs research record should include formation window, hedge-ratio method, test specification, critical values, residual diagnostics and out-of-sample monitoring. Freeze the spread definition before evaluating a trading rule. A detected relationship is a hypothesis to monitor, not a permanent market law.",
-    heading: "A stationary linear combination",
-    body: "The individual series yₜ and xₜ are integrated of order one, while residual uₜ from the long-run relation is stationary. Coefficient β defines the hedge ratio. In Engle–Granger, β is estimated first and residuals are tested using critical values appropriate to estimated cointegration residuals. The relationship must then be assessed out of sample.",
-    equation: "yₜ − βxₜ = uₜ,   uₜ ~ I(0) when yₜ, xₜ ~ I(1)",
-    failures: ["Testing many pairs creates multiple-testing and data-snooping risk.", "Cointegration can disappear after structural breaks or changes in market microstructure.", "A stationary spread does not guarantee profitable convergence after borrow and execution costs."]
-  },
-  {
-    key: "ornstein-uhlenbeck", concept: "Ornstein–Uhlenbeck Mean Reversion",
-    discipline: "Stochastic Processes · Mean Reversion",
-    tagline: "Mean reversion has a speed, a level and a noise scale.",
-    wiki: "Ornstein–Uhlenbeck process",
-    why: "A mean-reverting strategy requires more than observing that a series has fallen recently. It needs a model of the level toward which the process tends, its speed of adjustment and uncertainty around that path. The Ornstein–Uhlenbeck process is a continuous-time Gaussian mean-reverting process used for spreads, rates and other quantities that fluctuate around a long-run level. Its parameters imply a characteristic half-life, translating the model into a holding-period hypothesis. It is not automatically appropriate for asset prices, which are generally non-stationary. A stable fitted mean can also be an artefact of a short sample or an expired regime.",
-    inside: "In EntropyLite, an OU spread model should report equilibrium level, reversion speed, diffusion scale, half-life, residual diagnostics and calibration window. Strategy evaluation should compare expected convergence time with liquidity, financing and execution constraints. Monitor parameter drift.",
-    heading: "The mean-reverting diffusion",
-    body: "Xₜ is the state variable, μ is its long-run mean, θ > 0 is reversion speed, σ is diffusion scale and Wₜ is Brownian motion. Conditional expectation converges exponentially toward μ. The half-life of a deviation is ln(2)/θ. The model assumes constant parameters and Gaussian innovations.",
-    equation: "dXₜ = θ(μ − Xₜ)dt + σdWₜ",
-    failures: ["A changing equilibrium level makes historical mean estimates stale.", "Gaussian diffusion omits jumps and may understate abrupt spread dislocations.", "An estimated half-life may be unstable and need not match realised exit time."]
-  },
-  {
-    key: "sharpe-ratio", concept: "Sharpe Ratio and Its Statistical Limits",
-    discipline: "Performance Measurement · Statistical Inference",
-    tagline: "A high realised Sharpe is a statistic to interrogate, not a verdict.",
-    wiki: "Sharpe ratio",
-    why: "The Sharpe ratio summarises excess return per unit of return volatility. It is simple to compare, but can mislead when returns are serially correlated, non-normal, selected after many trials or measured over a short sample. Annualising a daily Sharpe by multiplying by the square root of periods assumes conditions that often fail in financial data. A strategy with option-like payoffs can report a high Sharpe while hiding negative skew and crash exposure. Performance assessment therefore needs confidence intervals, drawdown analysis, tail metrics, turnover and a record of how many alternatives were tested. The ratio is descriptive, not proof of durable edge.",
-    inside: "In EntropyLite, a Sharpe display should identify return frequency, risk-free-rate convention, sample length, annualisation factor and whether returns are net of costs. Place it beside drawdown, skew, kurtosis, tail loss and out-of-sample results. Preserve experiment history to expose selection bias.",
-    heading: "Excess return per unit of volatility",
-    body: "R̄ₚ is mean portfolio return, R̄f is mean risk-free return over the same periods, and sₚ is the sample standard deviation. The usual annualisation rule SRannual ≈ SRperiod√m assumes independent, identically distributed returns with finite variance. Serial correlation changes effective scaling and can inflate the reported statistic.",
-    equation: "SR = (R̄ₚ − R̄f) / sₚ",
-    failures: ["Serial correlation can make naïve annualisation overstate risk-adjusted performance.", "Multiple testing and strategy selection bias make the best observed Sharpe upward-biased.", "Volatility treats upside and downside symmetrically and can conceal negative skew or crash losses."]
-  },
-  {
-    key: "backtest-overfitting", concept: "Backtest Overfitting and Multiple Testing",
-    discipline: "Quant Research · Model Validation",
-    tagline: "The more strategies you try, the less impressive the winner becomes.",
-    wiki: "Data dredging",
-    why: "A strategy can look profitable because it captures a real effect, or because the researcher searched enough parameter combinations to find a lucky historical fit. Every variation in universe, feature, threshold, holding period and execution rule is another implicit test. Selecting the best result and reporting its ordinary Sharpe ignores this search process. The Deflated Sharpe Ratio and related methods attempt to account for selection bias and non-normal returns. They do not replace a clean holdout period or credible economic hypothesis. A robust process records failed experiments as well as winners, freezes decisions before evaluation and tests realistic costs.",
-    inside: "In EntropyLite, each experiment should have an immutable specification, data interval, parameter set, cost model, trial identifier and out-of-sample boundary. The number of trials should remain visible when interpreting performance. A final score must not erase the search history that produced it.",
-    heading: "Selection-adjusted performance",
-    body: "The Deflated Sharpe Ratio adjusts an observed Sharpe for selection effects, sample length and non-normality. Its benchmark depends on the expected maximum Sharpe across the trials considered. The effective number of independent trials is difficult to estimate when experiments are correlated, so the implementation must document its assumptions rather than treating a correction as an automatic guarantee.",
-    equation: "DSR = Φ((SR̂ − SR₀) / SE[SR̂])",
-    failures: ["The effective number of independent trials is difficult to estimate when experiments are correlated.", "A holdout repeatedly consulted during development ceases to be a genuine holdout.", "Statistical corrections cannot rescue a strategy whose returns disappear after realistic execution costs."]
-  }
+const topics:Topic[] = [
+{
+ key:"covariance-estimation",concept:"Covariance Estimation Under High Dimensionality",
+ discipline:"Statistical Estimation · Portfolio Risk",
+ tagline:"An optimiser magnifies estimation error precisely where the covariance matrix is weakest.",
+ why:"With N assets and T observations, the sample covariance matrix estimates N(N+1)/2 second moments from finite data. When T is not large relative to N, extreme eigenvalues are biased and the matrix can be poorly conditioned. Portfolio optimisation may then amplify noise into concentrated positions. Shrinkage combines the sample matrix with a structured target. The trade is deliberate: accept some target bias to reduce estimation variance. The target is not truth, and improved conditioning is not proof of improved portfolio performance.",
+ system:"Implemented in src/lib/quant/covariance.ts as a constant-correlation Ledoit–Wolf-style estimator, alongside EWMA covariance, a fixed-decay DCC-lite driver and PSD hygiene. This is the repository's implementation contract; it should not be described as identical to every Ledoit–Wolf estimator in the literature. Preserve sample window, N, T, target, δ, eigenvalues and PSD correction with every estimate.",
+ modules:["src/lib/quant/covariance.ts","src/lib/quant/institutional.ts","src/lib/portfolio-math.ts"],status:"implemented",
+ sections:[
+  {heading:"Shrinkage estimator",body:"Let S be the sample covariance matrix, F a structured target and δ the estimated shrinkage intensity. The convex combination pulls noisy sample estimates toward the target. In the constant-correlation target, diagonal elements retain sample variances while off-diagonal correlations are pulled toward their cross-sectional average. The target and δ estimator are part of the model specification.",equation:"Σ̂ = (1 − δ)S + δF,   0 ≤ δ ≤ 1"},
+  {heading:"Why conditioning changes weights",body:"Before constraints, the global minimum-variance solution is proportional to Σ⁻¹1. Small eigenvalues make inversion highly sensitive to estimation error. Shrinkage can regularise this input, but it does not solve expected-return error, changing dependence, costs or unstable constraints. A PSD projection is a numerical repair, not a statistical validation.",equation:"w* = Σ⁻¹1 / (1ᵀΣ⁻¹1)"},
+  {heading:"Required empirical test",body:"Compare raw and shrunk estimators on rolling out-of-sample windows. Track realised variance, covariance forecast loss, condition number, weight turnover and concentration. Compare diagonal, constant-correlation and factor targets. Select windows and targets inside the training sample; do not tune them on the final holdout."}
+ ],
+ failures:["A constant-correlation target can be misspecified when sector or factor structure dominates.","Serial dependence, asynchronous observations, heavy tails and structural breaks affect standard sampling assumptions.","PSD projection can conceal upstream data or numerical problems; record correction magnitude.","Lower covariance estimation error does not guarantee higher returns or stable weights."],
+ sources:[
+  {title:"A Well-Conditioned Estimator for Large-Dimensional Covariance Matrices",citation:"Ledoit, O. & Wolf, M. (2004), Journal of Multivariate Analysis, 88(2), 365–411.",publisher:"Elsevier · Journal of Multivariate Analysis",date:"2004",url:"https://doi.org/10.1016/S0047-259X(03)00096-4",kind:"primary-paper"},
+  {title:"Honey, I Shrunk the Sample Covariance Matrix",citation:"Ledoit, O. & Wolf, M. (2004), The Journal of Portfolio Management, 30(4), 110–119.",publisher:"The Journal of Portfolio Management",date:"2004",url:"https://ledoit.net/Honey_2004.pdf",kind:"primary-paper"}
+ ]
+},
+{
+ key:"dynamic-correlation",concept:"Dynamic Correlation and the Limits of DCC-Lite",
+ discipline:"Multivariate Econometrics · Conditional Dependence",
+ tagline:"A stress-sensitive correlation estimate is not automatically a full DCC-GARCH model.",
+ why:"Portfolio risk depends on marginal volatility and cross-asset dependence. Static correlation can understate joint risk when dependence changes. Engle's Dynamic Conditional Correlation framework separates univariate volatility dynamics from a parsimonious correlation process. Canonical DCC is a parameterised model with estimation and inference. A fixed-decay approximation can be computationally useful, but its status and limitations must be explicit.",
+ system:"EntropyLite implements a fixed-decay EWMA-style correlation driver in src/lib/quant/covariance.ts. It standardises returns using EWMA volatility, updates a correlation driver and normalises it. This is DCC-lite inspired by Engle, not canonical DCC with likelihood-based parameter estimation. Never attribute the canonical model's inference or guarantees to this approximation.",
+ modules:["src/lib/quant/covariance.ts"],status:"approximation",
+ sections:[
+  {heading:"Canonical DCC recursion",body:"In a standard DCC specification, standardised residuals zₜ update an unnormalised conditional correlation driver Qₜ. The long-run target Q̄, news coefficient a and persistence coefficient b govern the recursion. Normalising Qₜ by its diagonal produces a correlation matrix. Estimation imposes parameter restrictions and typically uses a likelihood-based two-step procedure.",equation:"Qₜ = (1 − a − b)Q̄ + a zₜ₋₁zₜ₋₁ᵀ + bQₜ₋₁"},
+  {heading:"What DCC-lite changes",body:"A fixed-decay recursion replaces estimated a and b with a chosen λ and omits canonical likelihood estimation. That lowers complexity but changes the statistical object. Label it EWMA dynamic correlation or DCC-lite, expose λ and the observation window, and do not imply it is a fitted DCC-GARCH model.",equation:"Qₜ = λQₜ₋₁ + (1 − λ)zₜ₋₁zₜ₋₁ᵀ"},
+  {heading:"Validation contract",body:"Compare fixed-decay outputs against static correlation and canonical DCC on identical point-in-time data. Evaluate rolling covariance forecast loss, stress response, parameter sensitivity, missing observations and asynchronous closes. Select λ only within training windows. Log the data snapshot and version used by every downstream risk decision."}
+ ],
+ failures:["A fixed decay cannot adapt persistence to the data and may lag abrupt regime changes.","The approximation does not inherit canonical DCC likelihood inference.","Short histories, near-zero variance and asynchronous data destabilise correlation estimates.","Correlation does not rise uniformly across all pairs in every crisis."],
+ sources:[
+  {title:"Dynamic Conditional Correlation: A Simple Class of Multivariate Generalized ARCH Models",citation:"Engle, R. (2002), Journal of Business & Economic Statistics, 20(3), 339–350.",publisher:"Journal of Business & Economic Statistics",date:"2002",url:"https://doi.org/10.1198/073500102288618487",kind:"primary-paper"}
+ ]
+},
+{
+ key:"portfolio-allocation",concept:"HRP and Black–Litterman: Two Different Allocation Problems",
+ discipline:"Portfolio Construction · Bayesian Estimation",
+ tagline:"One method structures risk; the other combines equilibrium with uncertain views.",
+ why:"Mean–variance portfolios can be unstable when expected returns are estimated poorly. Black–Litterman combines equilibrium-implied returns with explicit views and uncertainty about those views. Hierarchical Risk Parity addresses a different problem: it uses a correlation hierarchy and recursive allocation without directly inverting the covariance matrix. They are complementary tools, not synonyms for institutional optimisation. A research process must expose which problem each method solves and compare results under identical data, constraints and costs.",
+ system:"Both methods are implemented in src/lib/quant/allocation.ts. HRP uses correlation distance, hierarchical clustering and recursive bisection. Black–Litterman combines equilibrium prior Π with views P, Q and Ω. Preserve prior, view confidence, covariance version, cluster order, constraints and final weights. Presence in the codebase is not evidence of out-of-sample superiority.",
+ modules:["src/lib/quant/allocation.ts","src/lib/quant/covariance.ts","src/lib/portfolio-math.ts"],status:"implemented",
+ sections:[
+  {heading:"Black–Litterman posterior",body:"Π is equilibrium prior returns, Σ is covariance, τ scales prior uncertainty, P maps assets to views, Q contains view returns and Ω is view-error covariance. Lower uncertainty in Ω gives a view more influence. Return horizons, units and matrix dimensions must agree.",equation:"μBL = [(τΣ)⁻¹ + PᵀΩ⁻¹P]⁻¹[(τΣ)⁻¹Π + PᵀΩ⁻¹Q]"},
+  {heading:"Hierarchical Risk Parity",body:"HRP maps correlations to a distance, clusters assets, quasi-diagonalises the covariance matrix and recursively allocates between clusters. Avoiding a global covariance inverse can improve numerical behaviour under collinearity. Results still depend on the distance, linkage, ordering and recursive split rule.",equation:"dᵢⱼ = √(½(1 − ρᵢⱼ))"},
+  {heading:"Comparison protocol",body:"Compare HRP, constrained mean–variance, equal-risk contribution and Black–Litterman on the same point-in-time universe, covariance, cost model and rebalance schedule. Report realised volatility, drawdown, turnover, concentration, tail loss and constraint breaches. Perturb clusters and views to test allocation stability."}
+ ],
+ failures:["Black–Litterman can be dominated by a poor equilibrium prior or overconfident view covariance Ω.","HRP is sensitive to correlation estimation and clustering instability.","Neither method repairs look-ahead bias, survivorship bias, unrealistic costs or unstable universes.","Performance comparisons are invalid when data windows, constraints or rebalance assumptions differ."],
+ sources:[
+  {title:"Global Portfolio Optimization",citation:"Black, F. & Litterman, R. (1992), Financial Analysts Journal, 48(5), 28–43.",publisher:"CFA Institute · Financial Analysts Journal",date:"1992",url:"https://doi.org/10.2469/faj.v48.n5.28",kind:"primary-paper"},
+  {title:"Building Diversified Portfolios that Outperform Out of Sample",citation:"López de Prado, M. (2016), The Journal of Portfolio Management, 42(4), 59–69.",publisher:"The Journal of Portfolio Management",date:"2016",url:"https://doi.org/10.3905/jpm.2016.42.4.059",kind:"primary-paper"}
+ ]
+},
+{
+ key:"backtest-validation",concept:"Backtest Selection Risk: PBO, DSR and Reality Checks",
+ discipline:"Empirical Finance · Multiple Testing · Model Validation",
+ tagline:"The search process is part of the evidence; the winner cannot be judged in isolation.",
+ why:"A strategy selected from hundreds of variants is not equivalent to one specified before observing the data. Repeated changes to features, thresholds, universes and holding periods create multiple-testing bias. The best observed Sharpe is upward biased even when candidates have no true edge. PBO, PSR/DSR and White's Reality Check address different aspects of this problem. They are complementary diagnostics, not a single magic robustness score.",
+ system:"EntropyLite's validation layer includes walk-forward splits, purged folds with embargo, CSCV/PBO, PSR/DSR, Sharpe standard error, minimum track-record length, stationary-bootstrap Reality Check and Benjamini–Hochberg FDR. See src/lib/quant/validation.ts. The experiment ledger must retain every tested variant, selection rule, data interval, benchmark and cost assumption.",
+ modules:["src/lib/quant/validation.ts","src/lib/quant/upgrades.test.ts"],status:"implemented",
+ sections:[
+  {heading:"Probability of Backtest Overfitting",body:"CSCV partitions history into an even number of blocks, forms complementary in-sample and out-of-sample combinations, selects the in-sample winner and records its relative OOS rank. PBO estimates the fraction of partitions where the selected winner ranks below the OOS median. It diagnoses selection instability; it is not the probability of losing money in the next period.",equation:"PBO = Pr(ω ≤ 0),   ω = logit(relative OOS rank)"},
+  {heading:"Probabilistic and Deflated Sharpe",body:"PSR estimates the probability that the true Sharpe exceeds a specified benchmark, accounting for sample length and non-normality. DSR raises the benchmark to reflect the expected maximum Sharpe from multiple trials. The effective number of independent trials is difficult to estimate when variants are correlated and must be disclosed.",equation:"PSR = Φ((SR̂ − SR*) / SE[SR̂])"},
+  {heading:"Promotion gate",body:"Use purging and embargo when labels overlap; preserve a final holdout that is not repeatedly inspected; apply family-wise or FDR controls when many candidates are tested; and evaluate net performance after spread, fees, impact, borrow and capacity. Promotion requires a credible economic mechanism as well as statistical evidence."}
+ ],
+ failures:["Omitted experiments still create hidden selection bias; PBO only sees the supplied strategy set.","DSR depends on effective trial count and dependence assumptions.","Repeated use converts a holdout into another training set.","Statistical significance is not economic significance; costs and capacity can erase the edge."],
+ sources:[
+  {title:"The Probability of Backtest Overfitting",citation:"Bailey, D. H., Borwein, J. M., López de Prado, M. & Zhu, Q. J. (2017), The Journal of Computational Finance, 20(4).",publisher:"The Journal of Computational Finance",date:"2017",url:"https://doi.org/10.21314/JCF.2016.322",kind:"primary-paper"},
+  {title:"The Deflated Sharpe Ratio",citation:"Bailey, D. H. & López de Prado, M. (2014), The Journal of Portfolio Management, 40(5), 94–107.",publisher:"The Journal of Portfolio Management",date:"2014",url:"https://doi.org/10.3905/jpm.2014.40.5.094",kind:"primary-paper"},
+  {title:"A Reality Check for Data Snooping",citation:"White, H. (2000), Econometrica, 68(5), 1097–1126.",publisher:"Econometrica",date:"2000",url:"https://doi.org/10.1111/1468-0262.00152",kind:"primary-paper"}
+ ]
+},
+{
+ key:"extreme-value-risk",concept:"Extreme Value Theory for Portfolio Tail Risk",
+ discipline:"Extreme Statistics · Tail Modelling",
+ tagline:"A tail estimate beyond observed losses is an extrapolation, not a measurement.",
+ why:"Historical VaR is constrained by the sample. A 99.9% quantile cannot be estimated reliably from a few hundred observations without extrapolation. Peaks-over-threshold EVT models excess losses above a high threshold with a Generalized Pareto Distribution under asymptotic conditions. This can support tail extrapolation, but threshold choice, dependence and exceedance count dominate reliability. Expected Shortfall also requires a finite tail mean; for a GPD this requires shape ξ < 1.",
+ system:"EntropyLite implements a peaks-over-threshold GPD fit using probability-weighted moments, EVT VaR/ES and a Hill tail-index cross-check in src/lib/quant/evt.ts. The implementation takes returns and internally models losses as L = −r. Threshold sensitivity, parameter uncertainty and exceedance dependence must be shown; do not present a 99.9% estimate without its supporting tail sample.",
+ modules:["src/lib/quant/evt.ts","src/lib/quant/institutional.ts"],status:"implemented",
+ sections:[
+  {heading:"Generalized Pareto tail",body:"For threshold u and exceedance Y = L − u conditional on L > u, the GPD survival function is (1 + ξy/β)^(−1/ξ), with scale β > 0 and support 1 + ξy/β > 0. ξ controls tail thickness and support. The exponential limit applies as ξ approaches zero.",equation:"P(Y > y | L > u) ≈ (1 + ξy/β)^(−1/ξ)"},
+  {heading:"Expected Shortfall",body:"The tail quantile extrapolates beyond threshold u using the exceedance rate and fitted GPD. Under this parameterisation, Expected Shortfall is finite only when ξ < 1. Small exceedance counts create substantial parameter uncertainty, so sensitivity to threshold and confidence level is mandatory.",equation:"ESₚ = (VaRₚ + β − ξu) / (1 − ξ),   ξ < 1"},
+  {heading:"Validation",body:"Run threshold stability plots, parameter confidence intervals, exceedance independence diagnostics and rolling backtests. Compare EVT with historical and filtered historical simulation. For clustered losses, consider declustering or an explicit dependence model. A tail fit should not be extrapolated beyond the range where the approximation remains defensible."}
+ ],
+ failures:["A low threshold violates the asymptotic approximation; a high threshold leaves too few exceedances.","Treating clustered exceedances as independent understates uncertainty.","When ξ ≥ 1, the GPD mean and model-based Expected Shortfall are infinite.","The fitted tail extrapolates beyond observed data and must disclose parameter and threshold uncertainty."],
+ sources:[
+  {title:"Modelling Extremal Events for Insurance and Finance",citation:"McNeil, A. J. & Frey, R. (2000), Journal of Empirical Finance, 7(3–4), 271–300.",publisher:"Journal of Empirical Finance",date:"2000",url:"https://doi.org/10.1016/S0927-5398(00)00012-8",kind:"primary-paper"},
+  {title:"A Unified Approach to the Estimation of Pareto, Exponential, and Weibull Distributions",citation:"Hosking, J. R. M. & Wallis, J. R. (1987), Technometrics, 29(3), 339–349.",publisher:"Technometrics",date:"1987",url:"https://doi.org/10.1080/00401706.1987.10488243",kind:"primary-paper"}
+ ]
+},
+{
+ key:"probability-calibration",concept:"Probability Calibration and Proper Scoring Rules",
+ discipline:"Statistical Learning · Forecast Evaluation",
+ tagline:"A confidence score has meaning only when outcomes repeatedly agree with it.",
+ why:"A model can rank events correctly while assigning probabilities that are systematically too high or too low. Discrimination and calibration are distinct. A calibrated forecast assigns probability p to events that occur approximately p of the time. Proper scoring rules such as Brier score and log loss reward honest probability reports in expectation. Reliability diagrams show calibration by probability bucket, but small samples require uncertainty intervals. Calibration is essential when probabilities feed sizing or risk gates; it does not establish economic value.",
+ system:"EntropyLite's calibration layer includes Brier score, log loss, reliability curves, decayed Beta–Bernoulli posteriors, empirical-Bayes shrinkage and bounded online logistic regression. See src/lib/quant/calibration.ts. Preserve forecast timestamp, event definition, horizon, realised outcome and model version; score only after the outcome window closes.",
+ modules:["src/lib/quant/calibration.ts","src/lib/evidence/evidence.ts"],status:"implemented",
+ sections:[
+  {heading:"Brier score",body:"For binary outcomes yᵢ ∈ {0,1} and forecasts pᵢ, the Brier score is mean squared probability error. Lower is better. It is strictly proper for binary events: in expectation, the forecaster minimises the score by reporting its true probability. Diagnose reliability, resolution and event uncertainty separately.",equation:"BS = (1/N) Σᵢ (pᵢ − yᵢ)²"},
+  {heading:"Logarithmic score",body:"Log loss heavily penalises confident errors. It can expose overconfident forecasts, but one event assigned a probability extremely close to zero can dominate the aggregate. Any clipping for numerical stability must be disclosed because it changes the score.",equation:"LL = −(1/N) Σᵢ [yᵢlog(pᵢ) + (1−yᵢ)log(1−pᵢ)]"},
+  {heading:"Operational discipline",body:"Define event and horizon before scoring. Use out-of-sample forecasts, report reliability with bucket counts and confidence intervals, monitor drift by regime and preserve the online update rule. Do not compare scores across changed event definitions or forecast horizons."}
+ ],
+ failures:["A calibrated model can have no discrimination or investment value.","Small samples produce noisy reliability estimates; bucket counts and uncertainty intervals are mandatory.","Changing event definitions or horizons makes scores incomparable.","Scoring before the outcome window closes creates leakage."],
+ sources:[
+  {title:"Evaluating the Quality of Probabilistic Forecasts",citation:"Brier, G. W. (1950), Monthly Weather Review, 78(1), 1–3.",publisher:"Monthly Weather Review",date:"1950",url:"https://doi.org/10.1175/1520-0493(1950)078<0001:ETQOPF>2.0.CO;2",kind:"primary-paper"},
+  {title:"Strictly Proper Scoring Rules, Prediction, and Estimation",citation:"Gneiting, T. & Raftery, A. E. (2007), Journal of the American Statistical Association, 102(477), 359–378.",publisher:"Journal of the American Statistical Association",date:"2007",url:"https://doi.org/10.1198/016214506000001437",kind:"primary-paper"}
+ ]
+}
 ];
 
-function indiaDate(): string {
-  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
-  const get = (type: string) => parts.find((part) => part.type === type)?.value ?? "";
-  return get("year") + "-" + get("month") + "-" + get("day");
+function indiaDate():string {
+ const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
+ const get=(type:string)=>parts.find(p=>p.type===type)?.value??"";
+ return get("year")+"-"+get("month")+"-"+get("day");
 }
 
-function topicFor(date: string): Topic {
-  const [year, month, day] = date.split("-").map(Number);
-  const index = Math.floor(Date.UTC(year, month - 1, day) / 86400000) % TOPICS.length;
-  return TOPICS[(index + TOPICS.length) % TOPICS.length];
-}
-
-function crossrefDate(item: any): string | undefined {
-  const parts = item?.["published-print"]?.["date-parts"]?.[0] ?? item?.["published-online"]?.["date-parts"]?.[0] ?? item?.created?.["date-parts"]?.[0];
-  return Array.isArray(parts) ? parts.filter(Boolean).join("-") : undefined;
-}
-
-async function loadSources(topic: Topic): Promise<CadenceSource[]> {
-  const wikiUrl = "https://en.wikipedia.org/wiki/" + encodeURIComponent(topic.wiki.replace(/ /g, "_"));
-  const crossrefSearch = "https://search.crossref.org/?q=" + encodeURIComponent(topic.concept);
-  const sources: CadenceSource[] = [
-    { title: "Wikipedia: " + topic.wiki, url: wikiUrl, publisher: "Wikipedia", kind: "encyclopedia" },
-    { title: "Research papers on " + topic.concept, url: crossrefSearch, publisher: "Crossref", kind: "research-index" }
-  ];
-  const results = await Promise.allSettled([
-    fetch("https://en.wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(topic.wiki), { headers: { Accept: "application/json" } }),
-    fetch("https://api.crossref.org/works?query.bibliographic=" + encodeURIComponent(topic.concept) + "&rows=3&select=title,DOI,published-print,published-online,publisher,URL,score", { headers: { Accept: "application/json" } })
-  ]);
-  const wiki = results[0];
-  if (wiki.status === "fulfilled" && wiki.value.ok) {
-    try {
-      const data = await wiki.value.json();
-      if (data?.title && data?.content_urls?.desktop?.page) {
-        sources[0] = { title: "Wikipedia: " + data.title, url: data.content_urls.desktop.page, publisher: "Wikipedia", kind: "encyclopedia" };
-      }
-    } catch { /* Keep the stable article link. */ }
-  }
-  const crossref = results[1];
-  if (crossref.status === "fulfilled" && crossref.value.ok) {
-    try {
-      const data = await crossref.value.json();
-      const items = Array.isArray(data?.message?.items) ? data.message.items : [];
-      const best = items.find((item: any) => item?.score >= 20 && item?.title?.[0] && item?.URL);
-      if (best) sources.push({
-        title: best.title[0], url: best.URL, publisher: best.publisher || "Crossref-indexed publication",
-        date: crossrefDate(best), kind: "research-index"
-      });
-    } catch { /* Keep the Crossref search link. */ }
-  }
-  return sources;
-}
-
-export async function fetchDailyResearchEntry(): Promise<CadenceEntry> {
-  const publishDate = indiaDate();
-  const topic = topicFor(publishDate);
-  const sources = await loadSources(topic);
-  return {
-    slug: "research-" + topic.key + "-" + publishDate,
-    publishDate,
-    concept: topic.concept,
-    tagline: topic.tagline,
-    discipline: topic.discipline,
-    readMinutes: 6,
-    whyItMatters: topic.why,
-    insideTheSystem: { caption: "Research model: " + topic.concept, image: null, annotation: topic.inside },
-    mathematicalCore: [{ heading: topic.heading, body: topic.body, equation: topic.equation }],
-    failureModes: topic.failures,
-    providersUsed: [],
-    sources
-  };
-}
-
-export async function fetchDailyResearchEntryIfSlug(slug: string): Promise<CadenceEntry | null> {
-  const entry = await fetchDailyResearchEntry();
-  return entry.slug === slug ? entry : null;
+export function buildNextCadenceDraft(publishedConcepts:string[]=[]):CadenceEntry|null {
+ const used=new Set(publishedConcepts.map(x=>x.trim().toLowerCase()));
+ const date=indiaDate();
+ const [y,m,d]=date.split("-").map(Number);
+ const start=Math.floor(Date.UTC(y,m-1,d)/86400000)%topics.length;
+ let topic:Topic|undefined;
+ for(let i=0;i<topics.length;i++){
+  const candidate=topics[(start+i)%topics.length];
+  if(!used.has(candidate.concept.toLowerCase())){topic=candidate;break;}
+ }
+ if(!topic)return null;
+ return {
+  slug:"cadence-"+topic.key+"-"+date,publishDate:date,concept:topic.concept,tagline:topic.tagline,
+  discipline:topic.discipline,readMinutes:10,whyItMatters:topic.why,
+  insideTheSystem:{caption:topic.status==="approximation"?"Implementation boundary":"EntropyLite implementation note",image:null,annotation:topic.system},
+  mathematicalCore:topic.sections,failureModes:topic.failures,providersUsed:[],sources:topic.sources,
+  researchMeta:{status:topic.status,modules:topic.modules,editorialVersion:"2.0"}
+ };
 }
