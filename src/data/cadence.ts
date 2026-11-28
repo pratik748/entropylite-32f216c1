@@ -8,8 +8,9 @@ export type CadenceSource = {
   title: string;
   url: string;
   publisher: string;
+  citation: string;
   date?: string;
-  kind: "encyclopedia" | "research-index";
+  kind: "primary-paper" | "technical-reference";
 };
 
 export type CadenceSection = {
@@ -35,6 +36,7 @@ export type CadenceEntry = {
   failureModes: string[];
   providersUsed: string[];
   sources?: CadenceSource[];
+  researchMeta?: { status: "implemented" | "approximation"; modules: string[]; editorialVersion: string };
 };
 
 type DbRow = {
@@ -51,6 +53,7 @@ type DbRow = {
   mathematical_core: unknown;
   failure_modes: unknown;
   providers_used: unknown;
+  generation_meta: unknown;
 };
 
 function fromRow(r: DbRow): CadenceEntry {
@@ -73,6 +76,10 @@ function fromRow(r: DbRow): CadenceEntry {
     mathematicalCore: core,
     failureModes: fails,
     providersUsed: providers,
+    sources: Array.isArray((r.generation_meta as Record<string, unknown> | null)?.sources)
+      ? ((r.generation_meta as Record<string, unknown>).sources as CadenceSource[])
+      : [],
+    researchMeta: ((r.generation_meta as Record<string, unknown> | null)?.researchMeta as CadenceEntry["researchMeta"]) ?? undefined,
   };
 }
 
@@ -80,19 +87,12 @@ export async function fetchAllEntries(limit = 60): Promise<CadenceEntry[]> {
   const { data, error } = await supabase
     .from("cadence_entries")
     .select(
-      "slug, publish_date, concept, tagline, discipline, read_minutes, why_it_matters, inside_caption, inside_annotation, image_url, mathematical_core, failure_modes, providers_used",
+      "slug, publish_date, concept, tagline, discipline, read_minutes, why_it_matters, inside_caption, inside_annotation, image_url, mathematical_core, failure_modes, providers_used, generation_meta",
     )
     .order("publish_date", { ascending: false })
     .limit(limit);
-  if (error) {
-    const { fetchDailyResearchEntry } = await import("@/data/cadenceResearch");
-    return [await fetchDailyResearchEntry()];
-  }
-  const archived = (data ?? []).map((r) => fromRow(r as DbRow));
-  const { fetchDailyResearchEntry } = await import("@/data/cadenceResearch");
-  const daily = await fetchDailyResearchEntry();
-  if (archived.some((entry) => entry.publishDate === daily.publishDate)) return archived;
-  return [daily, ...archived].slice(0, limit);
+  if (error) throw error;
+  return (data ?? []).map((r) => fromRow(r as DbRow));
 }
 
 export async function fetchEntryBySlug(slug: string): Promise<CadenceEntry | null> {
@@ -103,13 +103,8 @@ export async function fetchEntryBySlug(slug: string): Promise<CadenceEntry | nul
     )
     .eq("slug", slug)
     .maybeSingle();
-  if (error) {
-    const { fetchDailyResearchEntryIfSlug } = await import("@/data/cadenceResearch");
-    return fetchDailyResearchEntryIfSlug(slug);
-  }
-  if (data) return fromRow(data as DbRow);
-  const { fetchDailyResearchEntryIfSlug } = await import("@/data/cadenceResearch");
-  return fetchDailyResearchEntryIfSlug(slug);
+  if (error) throw error;
+  return data ? fromRow(data as DbRow) : null;
 }
 
 export function formatPublishDate(iso: string): string {
