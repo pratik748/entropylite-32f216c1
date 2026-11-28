@@ -38,7 +38,8 @@ export default function AdminCadencePage() {
   useEffect(() => {
     document.title = "Cadence Editorial Desk | Entropy";
     if (isAdmin) void load();
-  }, [isAdmin, load]);
+    else if (!checkingAdmin) setLoading(false);
+  }, [isAdmin, checkingAdmin, load]);
 
   const readiness = draft ? [
     { label: "Mathematical treatment and equations", ok: draft.mathematicalCore.length >= 2 && draft.mathematicalCore.some((s) => !!s.equation) },
