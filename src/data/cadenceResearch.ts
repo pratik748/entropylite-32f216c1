@@ -115,7 +115,7 @@ const topics:Topic[] = [
  ],
  failures:["A calibrated model can have no discrimination or investment value.","Small samples produce noisy reliability estimates; bucket counts and uncertainty intervals are mandatory.","Changing event definitions or horizons makes scores incomparable.","Scoring before the outcome window closes creates leakage."],
  sources:[
-  {title:"Evaluating the Quality of Probabilistic Forecasts",citation:"Brier, G. W. (1950), "Verification of Forecasts Expressed in Terms of Probability", Monthly Weather Review, 78(1), 1–3.",publisher:"Monthly Weather Review",date:"1950",url:"https://doi.org/10.1175/1520-0493%281950%29078%3C0001%3AVOFEIT%3E2.0.CO%3B2",kind:"primary-paper"},
+  {title:"Verification of Forecasts Expressed in Terms of Probability",citation:'Brier, G. W. (1950), "Verification of Forecasts Expressed in Terms of Probability", Monthly Weather Review, 78(1), 1–3.',publisher:"Monthly Weather Review",date:"1950",url:"https://doi.org/10.1175/1520-0493%281950%29078%3C0001%3AVOFEIT%3E2.0.CO%3B2",kind:"primary-paper"},
   {title:"Strictly Proper Scoring Rules, Prediction, and Estimation",citation:"Gneiting, T. & Raftery, A. E. (2007), Journal of the American Statistical Association, 102(477), 359–378.",publisher:"Journal of the American Statistical Association",date:"2007",url:"https://doi.org/10.1198/016214506000001437",kind:"primary-paper"}
  ]
 }
