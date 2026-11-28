@@ -99,7 +99,7 @@ export async function fetchEntryBySlug(slug: string): Promise<CadenceEntry | nul
   const { data, error } = await supabase
     .from("cadence_entries")
     .select(
-      "slug, publish_date, concept, tagline, discipline, read_minutes, why_it_matters, inside_caption, inside_annotation, image_url, mathematical_core, failure_modes, providers_used",
+      "slug, publish_date, concept, tagline, discipline, read_minutes, why_it_matters, inside_caption, inside_annotation, image_url, mathematical_core, failure_modes, providers_used, generation_meta",
     )
     .eq("slug", slug)
     .maybeSingle();
