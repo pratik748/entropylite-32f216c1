@@ -5,14 +5,12 @@ import PublicNav from "@/components/PublicNav";
 import SiteFooter from "@/components/marketing/SiteFooter";
 import { PageHeader } from "@/components/marketing/Section";
 import { fetchAllEntries, formatPublishDate, type CadenceEntry } from "@/data/cadence";
-import { supabase } from "@/integrations/supabase/client";
 
 export default function CadencePage() {
   const navigate = useNavigate();
   const [entries, setEntries] = useState<CadenceEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [generating, setGenerating] = useState(false);
 
   useEffect(() => {
     document.title = "Cadence | Entropy, daily research on the math behind the system";
@@ -20,7 +18,7 @@ export default function CadencePage() {
     if (meta)
       meta.setAttribute(
         "content",
-        "A daily research stream from Entropy. One concept per 24 hours, unpacked with intuition, mathematics, and live system traces.",
+        "A daily research brief from Entropy. One quantitative concept, its mathematical structure, limitations and source trail.",
       );
 
     let cancelled = false;
@@ -31,20 +29,7 @@ export default function CadencePage() {
         setEntries(list);
         setLoading(false);
 
-        // Self-heal: if no entries exist, trigger a one-shot generation (once per session)
-        if (list.length === 0 && !sessionStorage.getItem("cadence_self_heal_attempted")) {
-          sessionStorage.setItem("cadence_self_heal_attempted", "1");
-          setGenerating(true);
-          try {
-            await supabase.functions.invoke("cadence-generate", { body: { force: true } });
-            const refreshed = await fetchAllEntries();
-            if (!cancelled) setEntries(refreshed);
-          } catch (genErr) {
-            console.warn("Cadence self-heal failed:", genErr);
-          } finally {
-            if (!cancelled) setGenerating(false);
-          }
-        }
+
       } catch (e) {
         if (!cancelled) {
           setError(e instanceof Error ? e.message : "Failed to load Cadence");
@@ -68,10 +53,10 @@ export default function CadencePage() {
           <>
             One concept.
             <br />
-            <span className="text-white/40">Unpacked every 24 hours.</span>
+            <span className="text-white/40">Researched every day.</span>
           </>
         }
-        lede="A research note from inside Entropy. Each entry takes a single idea that powers the system, a model, a measure, a structural assumption, and unpacks it the way a quant team briefs a new hire: intuition first, math second, and a diagram showing exactly where the idea lands in production."
+        lede="A research brief built around quantitative methods relevant to EntropyLite. Each entry sets out the mechanism, mathematical structure, practical limits and links to underlying source material. The daily topic is selected locally; public references are retrieved by your browser."
       />
 
       <main className="max-w-7xl mx-auto px-5 sm:px-8 py-16 sm:py-24">
@@ -91,20 +76,11 @@ export default function CadencePage() {
           {!loading && !error && entries.length === 0 && (
             <div className="border border-hairline bg-carbon-900 p-8">
               <p className="mkt-label text-[10px] text-white/35 mb-4">
-                {generating ? "Generating today's entry…" : "First entry inbound"}
+                "Daily research brief"
               </p>
-              {generating ? (
-                <div className="flex items-center gap-2 text-white/55 text-sm">
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Multi-provider research in progress. This usually takes 30–60 seconds, refresh in a moment.
-                </div>
-              ) : (
-                <p className="text-[14.5px] text-white/55 leading-relaxed">
-                  The daily research generator is warming up. The first Cadence entry will publish
-                  within 24 hours, and a new one every day after that, automatically curated,
-                  multi-provider researched, peer-critiqued, and illustrated.
-                </p>
-              )}
+              <p className="text-[14.5px] text-white/55 leading-relaxed">
+                Today’s research brief is assembled in your browser from a reviewed concept catalogue and public reference sources. No model call or server-side generation is required.
+              </p>
             </div>
           )}
 
@@ -172,13 +148,11 @@ export default function CadencePage() {
 
           <div className="mt-16 pt-8 border-t border-hairline">
             <p className="text-[12px] text-white/40 leading-relaxed">
-              Cadence is generated daily by Entropy. Each entry is researched in parallel by multiple
-              AI providers, synthesized through a critic pass, and illustrated with a custom diagram.
-              Free to read, free to share, no login required.
+              Cadence selects one reviewed quantitative concept each day. Research references are retrieved directly from public sources in the browser; mathematical explanations and limitations are maintained as reviewed editorial material. No AI provider or new backend function is involved. Free to read, no login required.
             </p>
             {entries.length > 0 && (
               <p className="mkt-label text-[8px] text-white/25 mt-4">
-                Latest entry: {formatPublishDate(entries[0].publishDate)} · Next scheduled: 06:00 UTC daily
+                Latest brief: {formatPublishDate(entries[0].publishDate)} · Daily topic date: India Standard Time
               </p>
             )}
           </div>
