@@ -27,6 +27,7 @@ import RiskDashboard from "@/components/RiskDashboard";
 import FortressMode from "@/components/risk/FortressMode";
 import AugmentDashboard from "@/components/augment/AugmentDashboard";
 import SystemPipeline from "@/components/system/SystemPipeline";
+import ClatPageVisibilityControl from "@/components/system/ClatPageVisibilityControl";
 import ThemeToggle from "@/components/ThemeToggle";
 import PageTransition from "@/components/PageTransition";
 import PortfolioBlotter from "@/components/terminal/PortfolioBlotter";
@@ -772,6 +773,7 @@ const IndexContent = () => {
                       </span>
                     </button>
                   )}
+                  {isAdmin && <ClatPageVisibilityControl />}
                   <SystemPipeline stocks={stocks} onNavigate={(id) => handleTabSwitch(id as Tab)} />
                 </div>
               )}

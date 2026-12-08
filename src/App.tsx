@@ -19,6 +19,7 @@ import DisclaimerPage from "./pages/DisclaimerPage";
 import BackbonePage from "./pages/BackbonePage";
 import CadencePage from "./pages/CadencePage";
 import CadenceEntryPage from "./pages/CadenceEntryPage";
+import ClatProfilePage from "./pages/ClatProfilePage";
 import CompanyWorkstationPage from "./pages/CompanyWorkstationPage";
 import AdminApiManagerPage from "./pages/AdminApiManagerPage";
 import AdminCadencePage from "./pages/AdminCadencePage";
@@ -105,6 +106,7 @@ const App = () => (
           <Route path="/cadence" element={<CadencePage />} />
           <Route path="/cadence/:slug" element={<CadenceEntryPage />} />
           <Route path="/data" element={<DataAggregationPage />} />
+          <Route path="/pratik-sehwag-clat-2026" element={<ClatProfilePage />} />
           <Route path="/access" element={<AccessPage />} />
           <Route path="/disclaimer" element={<DisclaimerPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />

@@ -11,3 +11,4 @@
   - [x] data-pipeline-status: dynamic dates, key-aware probes instead of demo tokens
 - [ ] Redeploy affected edge functions and verify key tests live
 - [ ] Verify preview shows no Sasha surfaces and no console errors
+- [ ] Add persistent admin-only visibility control for the CLAT AIR 63 profile page and hide its content for visitors when disabled

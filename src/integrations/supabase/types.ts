@@ -969,6 +969,28 @@ export type Database = {
         }
         Relationships: []
       }
+      site_page_visibility: {
+        Row: {
+          is_visible: boolean
+          page_key: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          is_visible?: boolean
+          page_key: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          is_visible?: boolean
+          page_key?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       statarb_outcomes: {
         Row: {
           actual_outcome: string
