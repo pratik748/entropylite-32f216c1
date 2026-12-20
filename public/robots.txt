@@ -1,4 +1,9 @@
 User-agent: *
 Allow: /
+Disallow: /dashboard
+Disallow: /company/
+Disallow: /admin/
+Disallow: /access
+Disallow: /reset-password
 
 Sitemap: https://entropylite.in/sitemap.xml
